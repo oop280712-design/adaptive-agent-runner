@@ -15,7 +15,7 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: '20'
+          node-version: '22'
 
       - name: Setup Java JDK 17
         uses: actions/setup-java@v4
@@ -30,8 +30,15 @@ jobs:
             cp -r site/* www/
           elif [ -d "web-client" ]; then
             cp -r web-client/* www/
+          elif [ -d "public" ]; then
+            cp -r public/* www/
           else
             cp -f *.html *.css *.js *.json www/ 2>/dev/null || true
+          fi
+
+          # สร้างหน้า index.html สำรองหากยังไม่มีไฟล์เว็บเลย เพื่อไม่ให้ Capacitor error
+          if [ ! -f "www/index.html" ]; then
+            echo "<h1>My AI App</h1>" > www/index.html
           fi
 
           if [ ! -f "package.json" ]; then
@@ -39,8 +46,17 @@ jobs:
           fi
 
           npm install @capacitor/core @capacitor/cli @capacitor/android
-          npx cap init "MyAIApp" "com.example.myaiapp" --web-dir=www
-          npx cap add android
+
+          # สร้างไฟล์ตั้งค่าเฉพาะเมื่อยังไม่มี
+          if [ ! -f "capacitor.config.json" ] && [ ! -f "capacitor.config.ts" ]; then
+            npx cap init "MyAIApp" "com.example.myaiapp" --web-dir=www
+          fi
+
+          # เพิ่มแพลตฟอร์ม Android เฉพาะเมื่อยังไม่มีโฟลเดอร์ android
+          if [ ! -d "android" ]; then
+            npx cap add android
+          fi
+
           npx cap sync android
 
       - name: Build Debug APK
