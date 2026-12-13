@@ -17,13 +17,13 @@ jobs:
         with:
           node-version: '22'
 
-      - name: Setup Java JDK 17
+      - name: Setup Java JDK 21
         uses: actions/setup-java@v4
         with:
           distribution: 'temurin'
-          java-version: '17'
+          java-version: '21'
 
-      - name: Prepare web assets and Capacitor Android
+      - name: Prepare web/app files and Capacitor Android
         run: |
           mkdir -p www
           if [ -d "site" ]; then
@@ -36,8 +36,9 @@ jobs:
             cp -f *.html *.css *.js *.json www/ 2>/dev/null || true
           fi
 
-          # สร้างหน้า index.html สำรองหากยังไม่มีไฟล์เว็บเลย เพื่อไม่ให้ Capacitor error
-          if [ ! -f "www/index.html" ]; then
+          if [ ! -f "www/index.html" ] && [ -f "findindex.html" ]; then
+            cp findindex.html www/index.html
+          elif [ ! -f "www/index.html" ]; then
             echo "<h1>My AI App</h1>" > www/index.html
           fi
 
@@ -47,12 +48,10 @@ jobs:
 
           npm install @capacitor/core @capacitor/cli @capacitor/android
 
-          # สร้างไฟล์ตั้งค่าเฉพาะเมื่อยังไม่มี
           if [ ! -f "capacitor.config.json" ] && [ ! -f "capacitor.config.ts" ]; then
             npx cap init "MyAIApp" "com.example.myaiapp" --web-dir=www
           fi
 
-          # เพิ่มแพลตฟอร์ม Android เฉพาะเมื่อยังไม่มีโฟลเดอร์ android
           if [ ! -d "android" ]; then
             npx cap add android
           fi
